@@ -1,0 +1,13 @@
+npm warn Unknown env config "python". This will stop working in the next major version of npm.
+
+> connector-framework@0.1.0 build
+> nest build
+
+[96msrc/connectors/rest/rest.connector.ts[0m:[93m7[0m:[93m14[0m - [91merror[0m[90m TS2415: [0mClass 'RestConnector' incorrectly extends base class 'BaseConnector'.
+  Property 'logger' is private in type 'RestConnector' but not in type 'BaseConnector'.
+
+[7m7[0m export class RestConnector extends BaseConnector {
+[7m [0m [91m             ~~~~~~~~~~~~~[0m
+
+Found 1 error(s).
+
