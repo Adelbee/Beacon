@@ -1,0 +1,15 @@
+import { Controller, Get } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+
+@ApiTags('Health')
+@Controller('api/v1/health')
+export class HealthController {
+  @Get()
+  @ApiOperation({ summary: 'Health check' })
+  health() {
+    return {
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    };
+  }
+}
