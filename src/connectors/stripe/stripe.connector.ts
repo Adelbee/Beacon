@@ -1,10 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
 import { BaseConnector } from '../base/base-connector';
 import {
   ConnectorConfig,
   NormalizedMetric,
-  SchemaMapping,
 } from '../base/connector.interface';
 
 @Injectable()

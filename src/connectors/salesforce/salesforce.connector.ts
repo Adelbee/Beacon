@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BaseConnector } from '../base/base-connector';
 import { ConnectorConfig, NormalizedMetric } from '../base/connector.interface';
