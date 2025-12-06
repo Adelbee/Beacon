@@ -91,6 +91,28 @@ services:
       - /app/apps/api/node_modules
     command: sh -c "pnpm prisma migrate deploy && pnpm seed"
 
+  alert-evaluator:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: development
+    container_name: beacon-alert-evaluator
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://user:password@postgres:5432/beacon_dev
+      REDIS_URL: redis://redis:6379
+      ALERT_EVALUATION_INTERVAL: 60
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - /app/apps/api/node_modules
+    command: pnpm alert-evaluator
+
 volumes:
   postgres_data:
   redis_data:

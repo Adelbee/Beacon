@@ -12,7 +12,8 @@
     "test": "vitest",
     "migrate": "prisma migrate dev",
     "migrate:prod": "prisma migrate deploy",
-    "seed": "tsx src/scripts/seed.ts"
+    "seed": "tsx src/scripts/seed.ts",
+    "alert-evaluator": "tsx src/scripts/alertEvaluatorService.ts"
   },
   "dependencies": {
     "@fastify/cors": "^8.4.0",
