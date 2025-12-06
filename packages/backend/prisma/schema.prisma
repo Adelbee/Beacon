@@ -1,0 +1,217 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  avatarUrl String?
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  teamMemberships TeamMembership[]
+  ownedWorkspaces Workspace[]
+  createdInvitations Invitation[] @relation("InvitationCreator")
+  receivedInvitations Invitation[] @relation("InvitationReceiver")
+  apiTokens ApiToken[]
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  ownerId     String
+
+  // Relations
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  teamMemberships TeamMembership[]
+  invitations Invitation[]
+  dashboards Dashboard[]
+  connectors Connector[]
+  metrics Metric[]
+
+  @@map("workspaces")
+}
+
+model TeamMembership {
+  id         String   @id @default(cuid())
+  userId     String
+  workspaceId String
+  role       Role     @default(MEMBER)
+  joinedAt   DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@map("team_memberships")
+}
+
+model Invitation {
+  id         String           @id @default(cuid())
+  email      String
+  workspaceId String
+  invitedById String
+  token      String           @unique
+  role       Role             @default(MEMBER)
+  status     InvitationStatus @default(PENDING)
+  expiresAt  DateTime
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User @relation("InvitationCreator", fields: [invitedById], references: [id])
+  receiver User? @relation("InvitationReceiver", fields: [email], references: [email])
+
+  @@map("invitations")
+}
+
+model ApiToken {
+  id          String   @id @default(cuid())
+  name        String
+  token       String   @unique
+  userId      String
+  workspaceId String
+  permissions String[] // Array of permission strings
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_tokens")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Connector {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // e.g., 'database', 'api', 'webhook'
+  config      Json     // Encrypted connection config
+  workspaceId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  metrics   Metric[]
+
+  @@map("connectors")
+}
+
+model Metric {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  query       String   // SQL or API query
+  type        String   // 'number', 'trend', 'series'
+  connectorId String
+  workspaceId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  connector Connector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  widgets   DashboardWidget[]
+  data      MetricData[]
+
+  @@map("metrics")
+}
+
+model MetricData {
+  id        String   @id @default(cuid())
+  metricId  String
+  value     Json     // Flexible data structure
+  timestamp DateTime @default(now())
+  metadata  Json?    // Additional context
+
+  // Relations
+  metric Metric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+
+  @@map("metric_data")
+}
+
+model Dashboard {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  workspaceId String
+  layout      Json     // Grid layout configuration
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  widgets   DashboardWidget[]
+
+  @@map("dashboards")
+}
+
+model DashboardWidget {
+  id          String   @id @default(cuid())
+  dashboardId String
+  metricId    String?
+  type        String   // 'card', 'line_chart', 'bar_chart', 'table'
+  title       String
+  description String?
+  position    Int      // Grid position
+  width       Int      // Grid columns
+  height      Int      // Grid rows
+  config      Json     // Widget-specific config (filters, time range, etc)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  metric    Metric?   @relation(fields: [metricId], references: [id], onDelete: SetNull)
+
+  @@map("dashboard_widgets")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
