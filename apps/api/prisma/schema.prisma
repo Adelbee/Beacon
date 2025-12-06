@@ -1,0 +1,145 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  kpis        Kpi[]
+  alerts      AlertRule[]
+  alertEvents AlertEvent[]
+
+  @@map("users")
+}
+
+model Kpi {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  description String?
+  unit        String?
+  
+  metrics     Metric[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("kpis")
+}
+
+model Metric {
+  id        String   @id @default(cuid())
+  kpiId     String
+  kpi       Kpi      @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+  
+  value     Float
+  timestamp DateTime
+  
+  createdAt DateTime @default(now())
+
+  @@index([kpiId])
+  @@index([timestamp])
+  @@map("metrics")
+}
+
+model AlertRule {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  description String?
+  enabled     Boolean  @default(true)
+  
+  metricTarget String
+  
+  condition   AlertCondition
+  threshold   Float
+  percentage  Float?
+  
+  window      Int      @default(300)
+  
+  channels    AlertChannel[]
+  
+  anomalyDetection Boolean @default(false)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  alertEvents AlertEvent[]
+
+  @@index([userId])
+  @@map("alert_rules")
+}
+
+enum AlertCondition {
+  ABOVE
+  BELOW
+  PERCENT_CHANGE
+}
+
+model AlertChannel {
+  id        String   @id @default(cuid())
+  alertId   String
+  alert     AlertRule @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  
+  type      ChannelType
+  config    String    // JSON string containing channel-specific config
+  
+  createdAt DateTime @default(now())
+
+  @@index([alertId])
+  @@map("alert_channels")
+}
+
+enum ChannelType {
+  EMAIL
+  SLACK
+  WEBHOOK
+}
+
+model AlertEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  alertId   String
+  alert     AlertRule @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  
+  status    EventStatus
+  
+  metricValue Float
+  threshold   Float
+  
+  message   String?
+  error     String?
+  
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([alertId])
+  @@index([createdAt])
+  @@map("alert_events")
+}
+
+enum EventStatus {
+  TRIGGERED
+  SENT
+  FAILED
+  ACKNOWLEDGED
+}
