@@ -8,6 +8,9 @@ import { authRoutes } from './routes/auth';
 import { workspaceRoutes } from './routes/workspace';
 import { invitationRoutes } from './routes/invitation';
 import { apiTokenRoutes } from './routes/apiToken';
+import { dashboardRoutes } from './routes/dashboard';
+import { metricsRoutes } from './routes/metrics';
+import { connectorRoutes } from './routes/connector';
 
 const server = fastify({
   logger: true
@@ -41,6 +44,9 @@ server.register(authRoutes, { prefix: '/api/auth' });
 server.register(workspaceRoutes, { prefix: '/api/workspaces' });
 server.register(invitationRoutes, { prefix: '/api/invitations' });
 server.register(apiTokenRoutes, { prefix: '/api/tokens' });
+server.register(dashboardRoutes, { prefix: '/api' });
+server.register(metricsRoutes, { prefix: '/api' });
+server.register(connectorRoutes, { prefix: '/api' });
 
 // Health check endpoint
 server.get('/health', async (request, reply) => {

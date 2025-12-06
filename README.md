@@ -1,6 +1,6 @@
-# Auth Workspace Core
+# Auth Workspace Core with KPI Dashboard
 
-A comprehensive authentication and collaboration system built with Next.js, Fastify, Prisma, and PostgreSQL.
+A comprehensive authentication, collaboration, and KPI dashboard system built with Next.js, Fastify, Prisma, PostgreSQL, and Recharts.
 
 ## Features
 
@@ -11,6 +11,13 @@ A comprehensive authentication and collaboration system built with Next.js, Fast
 - **Role-Based Permissions**: Owner, Admin, and Member roles with hierarchical permissions
 - **Session Management**: Redis-based session caching for improved performance
 - **Modern UI**: Built with shadcn/ui components and Tailwind CSS
+- **KPI Dashboard**: Interactive dashboard with customizable widgets and real-time metrics
+  - Drag-and-drop widget layout management
+  - Multiple widget types: KPI cards, line charts, bar charts, data tables
+  - Real-time metric data with Redis caching
+  - Light/dark theme support
+  - Drill-down interactions for detailed data exploration
+  - Metric filtering and time range selection
 
 ## Architecture
 
@@ -27,6 +34,41 @@ A comprehensive authentication and collaboration system built with Next.js, Fast
 - **Styling**: Tailwind CSS
 - **State Management**: TanStack Query for server state
 - **Forms**: React Hook Form with Zod validation
+
+## Dashboard System
+
+### Widget Types
+
+1. **KPI Card**: Displays a single metric value with optional trend
+   - Configuration: title, description, metric selection
+   - Display: Large number with optional comparison data
+
+2. **Line Chart**: Time-series visualization for trend analysis
+   - Configuration: title, metric, time range, aggregation
+   - Features: Click data points for drill-down, hover tooltips
+
+3. **Bar Chart**: Categorical or time-based comparison
+   - Configuration: title, metric, dimensions, color scheme
+   - Features: Hover details, comparison highlighting
+
+4. **Data Table**: Structured data display with pagination
+   - Configuration: title, metric, columns, sort options
+   - Features: Searchable, paginated, sortable columns
+
+### Dashboard Features
+
+- **Drag-and-drop Layout**: Reorder widgets in edit mode using @dnd-kit
+- **Real-time Updates**: Automatic refresh of metric data (30-second intervals)
+- **Caching Strategy**: Redis-backed caching (5-minute TTL for dashboards, 1-minute for metrics)
+- **Theme Support**: Light/dark mode toggle with persistent preference
+- **Edit Mode**: Toggle between view and edit mode for dashboard configuration
+- **Drill-down**: Click on chart data points to view detailed drill-down tables
+
+### State Management
+
+- **Zustand Store**: `useDashboardStore` for local dashboard and edit state
+- **TanStack Query**: For server state management with automatic refetching
+- **Optimistic Updates**: Immediate UI updates with server synchronization
 
 ## Database Schema
 
@@ -59,6 +101,31 @@ A comprehensive authentication and collaboration system built with Next.js, Fast
 - JWT session management
 - Redis caching for performance
 - Automatic cleanup of expired sessions
+
+### Connectors
+- Data source connections (database, API, webhooks)
+- Encrypted configuration storage
+- Per-workspace isolation
+
+### Metrics
+- Query definitions tied to connectors
+- Multiple metric types: number, trend, series
+- Flexible data value storage using JSON
+
+### Metric Data
+- Time-series data points for metrics
+- Timestamp and metadata tracking
+- Indexed for efficient querying
+
+### Dashboards
+- Workspace-scoped dashboard configurations
+- Layout metadata for grid positioning
+- Default dashboard marker
+
+### Dashboard Widgets
+- Dashboard components with flexible positioning
+- Grid-based layout (1-12 column widths, variable height)
+- Widget-specific configuration (filters, time ranges, etc)
 
 ## Role-Based Access Control
 
@@ -112,6 +179,33 @@ A comprehensive authentication and collaboration system built with Next.js, Fast
 - `PUT /api/tokens/:id` - Update token
 - `DELETE /api/tokens/:id` - Delete token
 - `POST /api/tokens/:id/revoke` - Revoke token
+
+### Connectors (Data Sources)
+- `GET /api/workspaces/:workspaceId/connectors` - List workspace connectors
+- `POST /api/workspaces/:workspaceId/connectors` - Create new connector
+- `GET /api/workspaces/:workspaceId/connectors/:connectorId` - Get specific connector
+- `PATCH /api/workspaces/:workspaceId/connectors/:connectorId` - Update connector
+- `DELETE /api/workspaces/:workspaceId/connectors/:connectorId` - Delete connector
+
+### Metrics
+- `GET /api/workspaces/:workspaceId/metrics` - List all metrics
+- `GET /api/workspaces/:workspaceId/metrics/:metricId` - Get specific metric
+- `GET /api/workspaces/:workspaceId/metrics/:metricId/data` - Get metric data (with pagination)
+- `POST /api/workspaces/:workspaceId/connectors/:connectorId/metrics` - Create metric
+- `PATCH /api/workspaces/:workspaceId/metrics/:metricId` - Update metric
+- `DELETE /api/workspaces/:workspaceId/metrics/:metricId` - Delete metric
+
+### Dashboards
+- `GET /api/workspaces/:workspaceId/dashboards` - List workspace dashboards
+- `POST /api/workspaces/:workspaceId/dashboards` - Create new dashboard
+- `GET /api/workspaces/:workspaceId/dashboards/:dashboardId` - Get dashboard with widgets
+- `PATCH /api/workspaces/:workspaceId/dashboards/:dashboardId` - Update dashboard layout
+- `DELETE /api/workspaces/:workspaceId/dashboards/:dashboardId` - Delete dashboard
+
+### Dashboard Widgets
+- `POST /api/workspaces/:workspaceId/dashboards/:dashboardId/widgets` - Add widget to dashboard
+- `PATCH /api/workspaces/:workspaceId/widgets/:widgetId` - Update widget configuration
+- `DELETE /api/workspaces/:workspaceId/widgets/:widgetId` - Remove widget from dashboard
 
 ## Getting Started
 

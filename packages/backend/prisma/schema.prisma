@@ -43,6 +43,9 @@ model Workspace {
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   teamMemberships TeamMembership[]
   invitations Invitation[]
+  dashboards Dashboard[]
+  connectors Connector[]
+  metrics Metric[]
 
   @@map("workspaces")
 }
@@ -111,6 +114,93 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("sessions")
+}
+
+model Connector {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // e.g., 'database', 'api', 'webhook'
+  config      Json     // Encrypted connection config
+  workspaceId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  metrics   Metric[]
+
+  @@map("connectors")
+}
+
+model Metric {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  query       String   // SQL or API query
+  type        String   // 'number', 'trend', 'series'
+  connectorId String
+  workspaceId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  connector Connector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  widgets   DashboardWidget[]
+  data      MetricData[]
+
+  @@map("metrics")
+}
+
+model MetricData {
+  id        String   @id @default(cuid())
+  metricId  String
+  value     Json     // Flexible data structure
+  timestamp DateTime @default(now())
+  metadata  Json?    // Additional context
+
+  // Relations
+  metric Metric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+
+  @@map("metric_data")
+}
+
+model Dashboard {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  workspaceId String
+  layout      Json     // Grid layout configuration
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  widgets   DashboardWidget[]
+
+  @@map("dashboards")
+}
+
+model DashboardWidget {
+  id          String   @id @default(cuid())
+  dashboardId String
+  metricId    String?
+  type        String   // 'card', 'line_chart', 'bar_chart', 'table'
+  title       String
+  description String?
+  position    Int      // Grid position
+  width       Int      // Grid columns
+  height      Int      // Grid rows
+  config      Json     // Widget-specific config (filters, time range, etc)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  metric    Metric?   @relation(fields: [metricId], references: [id], onDelete: SetNull)
+
+  @@map("dashboard_widgets")
 }
 
 enum Role {
