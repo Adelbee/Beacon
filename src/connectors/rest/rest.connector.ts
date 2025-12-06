@@ -1,12 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BaseConnector } from '../base/base-connector';
 import { ConnectorConfig, NormalizedMetric } from '../base/connector.interface';
 
 @Injectable()
 export class RestConnector extends BaseConnector {
-  private logger = new Logger('RestConnector');
-
   getSupportedMetrics(): string[] {
     return ['custom_metric']; // Generic REST connector can fetch any metric
   }
