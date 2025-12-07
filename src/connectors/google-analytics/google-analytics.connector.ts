@@ -1,7 +1,18 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BaseConnector } from '../base/base-connector';
+import {
+  isOAuthRefreshTokenAuthConfig,
+  OAuthRefreshTokenAuthConfig,
+} from '../base/auth-config.guards';
 import { ConnectorConfig, NormalizedMetric } from '../base/connector.interface';
+
+interface GoogleAuthResponse {
+  access_token: string;
+}
+
+const isGoogleAuthResponse = (data: unknown): data is GoogleAuthResponse =>
+  typeof (data as { access_token?: unknown })?.access_token === 'string';
 
 @Injectable()
 export class GoogleAnalyticsConnector extends BaseConnector {
@@ -9,27 +20,39 @@ export class GoogleAnalyticsConnector extends BaseConnector {
 
   async init(config: ConnectorConfig): Promise<void> {
     await super.init(config);
-    const { refreshToken, clientId, clientSecret } = this.config.authConfig;
-    if (!refreshToken || !clientId || !clientSecret) {
-      throw new Error('refreshToken, clientId, and clientSecret are required');
-    }
+    this.getGoogleAuthConfig();
   }
 
   async authenticate(): Promise<void> {
     try {
-      const { refreshToken, clientId, clientSecret } = this.config.authConfig;
+      const { refreshToken, clientId, clientSecret } = this.getGoogleAuthConfig();
       const response = await axios.post('https://oauth2.googleapis.com/token', {
         client_id: clientId,
         client_secret: clientSecret,
         refresh_token: refreshToken,
         grant_type: 'refresh_token',
       });
+
+      if (!isGoogleAuthResponse(response.data)) {
+        throw new Error('Invalid authentication response from Google Analytics');
+      }
+
       this.accessToken = response.data.access_token;
       this.logger.debug('Google Analytics authentication successful');
     } catch (error) {
       this.logger.error(`Google Analytics authentication failed: ${error}`);
       throw error;
     }
+  }
+
+  private getGoogleAuthConfig(): OAuthRefreshTokenAuthConfig {
+    const authConfig = this.config.authConfig;
+
+    if (!isOAuthRefreshTokenAuthConfig(authConfig)) {
+      throw new Error('refreshToken, clientId, and clientSecret are required in authConfig');
+    }
+
+    return authConfig;
   }
 
   getSupportedMetrics(): string[] {

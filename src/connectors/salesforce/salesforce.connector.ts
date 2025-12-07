@@ -1,7 +1,19 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { BaseConnector } from '../base/base-connector';
+import {
+  isOAuthRefreshTokenAuthConfig,
+  SalesforceAuthConfig,
+} from '../base/auth-config.guards';
 import { ConnectorConfig, NormalizedMetric } from '../base/connector.interface';
+
+interface SalesforceAuthResponse {
+  access_token: string;
+  instance_url?: string;
+}
+
+const isSalesforceAuthResponse = (data: unknown): data is SalesforceAuthResponse =>
+  typeof (data as { access_token?: unknown })?.access_token === 'string';
 
 @Injectable()
 export class SalesforceConnector extends BaseConnector {
@@ -10,16 +22,13 @@ export class SalesforceConnector extends BaseConnector {
 
   async init(config: ConnectorConfig): Promise<void> {
     await super.init(config);
-    const { clientId, clientSecret, refreshToken, instanceUrl } = this.config.authConfig;
-    if (!clientId || !clientSecret || !refreshToken) {
-      throw new Error('clientId, clientSecret, and refreshToken are required');
-    }
-    this.instanceUrl = instanceUrl || 'https://login.salesforce.com';
+    const authConfig = this.getSalesforceAuthConfig();
+    this.instanceUrl = authConfig.instanceUrl ?? 'https://login.salesforce.com';
   }
 
   async authenticate(): Promise<void> {
     try {
-      const { clientId, clientSecret, refreshToken } = this.config.authConfig;
+      const { clientId, clientSecret, refreshToken } = this.getSalesforceAuthConfig();
       const response = await axios.post(
         `${this.instanceUrl}/services/oauth2/token`,
         {
@@ -32,6 +41,11 @@ export class SalesforceConnector extends BaseConnector {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         },
       );
+
+      if (!isSalesforceAuthResponse(response.data)) {
+        throw new Error('Invalid authentication response from Salesforce');
+      }
+
       this.accessToken = response.data.access_token;
       this.instanceUrl = response.data.instance_url || this.instanceUrl;
       this.logger.debug('Salesforce authentication successful');
@@ -39,6 +53,16 @@ export class SalesforceConnector extends BaseConnector {
       this.logger.error(`Salesforce authentication failed: ${error}`);
       throw error;
     }
+  }
+
+  private getSalesforceAuthConfig(): SalesforceAuthConfig {
+    const authConfig = this.config.authConfig;
+
+    if (!isOAuthRefreshTokenAuthConfig(authConfig)) {
+      throw new Error('clientId, clientSecret, and refreshToken are required in authConfig');
+    }
+
+    return authConfig as SalesforceAuthConfig;
   }
 
   getSupportedMetrics(): string[] {

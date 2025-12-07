@@ -1,11 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
 import { BaseConnector } from '../base/base-connector';
-import {
-  ConnectorConfig,
-  NormalizedMetric,
-  SchemaMapping,
-} from '../base/connector.interface';
+import { isStripeAuthConfig } from '../base/auth-config.guards';
+import { ConnectorConfig, NormalizedMetric } from '../base/connector.interface';
 
 @Injectable()
 export class StripeConnector extends BaseConnector {
@@ -13,10 +10,13 @@ export class StripeConnector extends BaseConnector {
 
   async init(config: ConnectorConfig): Promise<void> {
     await super.init(config);
-    const { apiKey } = this.config.authConfig;
-    if (!apiKey) {
-      throw new Error('Stripe API key is required');
+
+    if (!isStripeAuthConfig(this.config.authConfig)) {
+      throw new Error('Stripe API key is required in authConfig');
     }
+
+    const { apiKey } = this.config.authConfig;
+
     this.stripe = new Stripe(apiKey, {
       apiVersion: '2023-08-16',
     });

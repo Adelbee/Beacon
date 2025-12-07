@@ -8,6 +8,8 @@ pnpm-lock.yaml
 dist/
 build/
 *.tsbuildinfo
+build-output*.txt
+typecheck-output.txt
 
 # Environment variables
 .env
